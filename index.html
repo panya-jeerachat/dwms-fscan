@@ -653,6 +653,7 @@ function apply(P){
 }
 const bc=b=>S.bmap[b]||'#98a2b3';
 const sum=(a,k)=>a.reduce((s,r)=>s+(k?r[k]:1),0);
+const noteOf=b=>S.recs.some(r=>r.b===b&&r.n>0)?'':(CONFIG.BUILDING_NOTE[b]||'');
 const bName=b=>/^EN\d+$/.test(b)?'อาคาร '+b:b, bAlias=b=>CONFIG.BUILDING_NAME[b]||'';
 const phaseNo=k=>S.dates.indexOf(k)+1;
 const stPill=r=>`<span class="pill ${r.stc}">${esc(r.status||STATS.na.t)}</span>`;
@@ -743,7 +744,7 @@ function renderBuildings(){
     const R=S.recs.filter(r=>r.b===b),n=sum(R,'n'),ff=sum(R.filter(r=>r.kind==='ff'||r.kind==='face'),'n'),fi=sum(R.filter(r=>r.kind==='f'),'n'),bad=sum(R.filter(r=>r.stc==='bad'||r.stc==='warn'),'n');
     const fl=[...new Set(R.map(r=>r.floor).filter(f=>f))].sort((a,c)=>a-c);
     return `<div class="bt ${n?'':'none'} ${S.f.bld===b?'sel':''}" style="--c:${bc(b)}" data-b="${esc(b)}" tabindex="0">
-      <div class="hd"><div class="av">${esc(b)}</div><div class="nm">อาคาร ${esc(b)}${bAlias(b)?`<small style="color:var(--c);font-weight:500">${esc(bAlias(b))}</small>`:''}<small>${n?`${pct(n,all).toFixed(0)}% ของทั้งหมด`:esc(CONFIG.BUILDING_NOTE[b]||'ยังไม่มีจุดให้บริการ')}</small></div>
+      <div class="hd"><div class="av">${esc(b)}</div><div class="nm">อาคาร ${esc(b)}${bAlias(b)?`<small style="color:var(--c);font-weight:500">${esc(bAlias(b))}</small>`:''}<small>${n?`${pct(n,all).toFixed(0)}% ของทั้งหมด`:esc(noteOf(b)||'ยังไม่มีจุดให้บริการ')}</small></div>
       <div class="big">${fmt(n)}<small>จุด</small></div></div>
       <div class="bar"><span data-w="${n/max*100}"></span></div>
       <div class="tags">${ff?`<span class="tag ff">${icoDev('ff',14)}Face&amp;Finger ${ff}</span>`:''}${fi?`<span class="tag f">${icoDev('f',14)}Finger ${fi}</span>`:''}
@@ -838,7 +839,7 @@ function renderMap(){
   const free=[[30,45],[75,88],[52,55],[22,90]];let fi=0;
   const ok=sum(S.recs.filter(r=>r.stc==='ok'),'n'),bad=sum(S.recs.filter(r=>r.stc==='bad'||r.stc==='warn'),'n');
   const nodes=per.map(([b,n],i)=>{
-    const pos=CONFIG.MAP_POS[b]||free[fi++%free.length],note=CONFIG.BUILDING_NOTE[b];
+    const pos=CONFIG.MAP_POS[b]||free[fi++%free.length],note=noteOf(b);
     const size=Math.round(base*((CONFIG.BUILDING_3D[b]||{}).size||0.68));
     return `<div class="node ${n?'has':'none'} ${S.f.bld===b?'sel':''}" data-b="${esc(b)}" style="--c:${bc(b)};--d:${(i*.37)%3}s;left:${pos[0]}%;top:${pos[1]}%;animation-delay:${i*0.06}s" title="${esc(b)}: ${n} จุด">
       <div class="circ" style="width:${size}px;height:${size}px">${bSvg(b,bc(b))}${n?`<span class="badge"><i class="bi bi-fingerprint"></i>${pct(n,all).toFixed(0)}%</span>`:''}</div>
@@ -868,7 +869,7 @@ function renderTicker(){
     `เครื่องสถานะปกติ <b>${fmt(ok)}</b> จาก ${fmt(all)} เครื่อง (${pct(ok,all).toFixed(0)}%)`,
     `Face &amp; Finger Scan <b>${fmt(sum(R.filter(r=>r.kind==='ff'||r.kind==='face'),'n'))}</b> เครื่อง · Finger Scan <b>${fmt(sum(R.filter(r=>r.kind==='f'),'n'))}</b> เครื่อง`,
     lastK?`ติดตั้งล่าสุดเมื่อ <b>${thDate(new Date(lastK+'T00:00'),{day:'numeric',month:'long',year:'numeric'})}</b>`:'',
-    empty.length?`อาคารที่ยังไม่มีจุดให้บริการ: ${empty.map(b=>esc(b)+(CONFIG.BUILDING_NOTE[b]?' ('+esc(CONFIG.BUILDING_NOTE[b])+')':'')).join(', ')}`:'',
+    empty.length?`อาคารที่ยังไม่มีจุดให้บริการ: ${empty.map(b=>esc(b)+(noteOf(b)?' ('+esc(noteOf(b))+')':'')).join(', ')}`:'',
     `ข้อมูลอัปเดตอัตโนมัติจาก Google Sheets ทุก ${CONFIG.REFRESH_MIN} นาที · แสดงเฉพาะข้อมูลระดับ 1`
   ].filter(Boolean);
   $('#tick').innerHTML=items.join(' &nbsp;&nbsp;•&nbsp;&nbsp; ');
@@ -955,7 +956,7 @@ function navRec(d){let L=sorted();if(!L.some(x=>x.id===cur.id))L=S.recs;let p=L.
 
 function bldPopup(b){
   cur={type:'bld',id:b};
-  const R=S.recs.filter(r=>r.b===b),n=sum(R,'n'),all=sum(S.recs,'n'),note=CONFIG.BUILDING_NOTE[b],f=(CONFIG.BUILDING_3D[b]||{}).f;
+  const R=S.recs.filter(r=>r.b===b),n=sum(R,'n'),all=sum(S.recs,'n'),note=noteOf(b),f=(CONFIG.BUILDING_3D[b]||{}).f;
   const ff=sum(R.filter(r=>r.kind==='ff'||r.kind==='face'),'n'),fi=sum(R.filter(r=>r.kind==='f'),'n'),ok=sum(R.filter(r=>r.stc==='ok'),'n');
   const groups={};R.forEach(r=>{const g=r.floor?'ชั้น '+r.floor:'ไม่ระบุชั้น';(groups[g]=groups[g]||[]).push(r);});
   const gk=Object.keys(groups).sort((a,c)=>(parseInt(a.replace(/\D/g,''))||99)-(parseInt(c.replace(/\D/g,''))||99));
@@ -979,7 +980,7 @@ function kpiPopup(k){
   const L=S.list;cur={type:'kpi',id:k};
   if(k==='all'||k==='bld'){const all=sum(L,'n');
     modal({icon:'<i class="bi bi-buildings-fill"></i>',title:'สรุปจุดให้บริการรายอาคาร',sub:`รวม ${fmt(all)} จุด`,
-      body:`<div class="mlist">${S.blds.map(b=>{const R=L.filter(r=>r.b===b),n=sum(R,'n');return `<div class="it" data-b="${esc(b)}">${bchip(b)}<span>${esc(bAlias(b)||CONFIG.BUILDING_NOTE[b]||'')}</span><span class="rt"><div style="width:120px;height:6px;border-radius:6px;background:#eef1f7"><div style="height:100%;border-radius:6px;width:${pct(n,all)}%;background:${bc(b)}"></div></div><b>${fmt(n)}</b> จุด</span></div>`}).join('')}</div>`,
+      body:`<div class="mlist">${S.blds.map(b=>{const R=L.filter(r=>r.b===b),n=sum(R,'n');return `<div class="it" data-b="${esc(b)}">${bchip(b)}<span>${esc(bAlias(b)||noteOf(b))}</span><span class="rt"><div style="width:120px;height:6px;border-radius:6px;background:#eef1f7"><div style="height:100%;border-radius:6px;width:${pct(n,all)}%;background:${bc(b)}"></div></div><b>${fmt(n)}</b> จุด</span></div>`}).join('')}</div>`,
       foot:'<span class="muted">คลิกอาคารเพื่อดูรายละเอียด</span>'});
     $$('#mBody .it[data-b]').forEach(el=>el.onclick=()=>bldPopup(el.dataset.b));return;}
   if(k==='ok')return listPopup('เครื่องสถานะปกติ','พร้อมให้บริการ',L.filter(r=>r.stc==='ok'),gradOf('#12b76a'),'<i class="bi bi-check-circle-fill"></i>');
@@ -1012,7 +1013,7 @@ function renderExec(){
     +g(gQ,'ความครบถ้วนของข้อมูล',`${R.length-na.length} จาก ${R.length} แถว มีวันที่ ประเภท สถานะ${hasId?' และรหัสเครื่อง':''}ครบ`,'bi-clipboard2-check');
   const I=[];
   if(bad.length)I.push({lvl:'high',ic:'bi-exclamation-octagon-fill',t:`เครื่องชำรุด/รอซ่อม ${sum(bad,'n')} เครื่อง`,ev:bad.map(r=>`<b>${esc(r.b)}</b> ${esc(r.loc)} — ${esc(r.status)}`).join('<br>'),ac:'แจ้งซ่อมและติดตามจนสถานะกลับเป็น “ปกติ” เพื่อไม่ให้กระทบการลงเวลาปฏิบัติงาน',go:()=>kpiPopup('bad')});
-  if(none.length)I.push({lvl:none.length>per.length/2?'mid':'info',ic:'bi-building-exclamation',t:`${none.length} อาคารยังไม่มีจุดให้บริการ`,ev:none.map(x=>`<b>${esc(x.b)}</b>${CONFIG.BUILDING_NOTE[x.b]?' ('+esc(CONFIG.BUILDING_NOTE[x.b])+')':''}`).join(' · '),
+  if(none.length)I.push({lvl:none.length>per.length/2?'mid':'info',ic:'bi-building-exclamation',t:`${none.length} อาคารยังไม่มีจุดให้บริการ`,ev:none.map(x=>`<b>${esc(x.b)}</b>${noteOf(x.b)?' ('+esc(noteOf(x.b))+')':''}`).join(' · '),
     ac:'พิจารณาความจำเป็นรายอาคาร (จำนวนบุคลากร ห้องที่ต้องควบคุมการเข้าออก) แล้วจัดทำแผนติดตั้งระยะถัดไป',go:()=>bldPopup(none[0].b)});
   if(top&&act.length===1)I.push({lvl:'info',ic:'bi-pie-chart-fill',t:`จุดให้บริการทั้งหมดอยู่ที่อาคาร ${top.b}`,ev:`<b>${esc(top.b)}</b> ${fmt(top.n)} จุด (100%)`,ac:`ใช้รูปแบบการติดตั้งของ ${top.b} เป็นต้นแบบมาตรฐานสำหรับอาคารอื่น`,go:()=>bldPopup(top.b)});
   if(fiN>0)I.push({lvl:'info',ic:'bi-fingerprint',t:`เครื่อง Finger Scan อย่างเดียว ${fiN} เครื่อง`,ev:R.filter(r=>r.kind==='f').map(r=>`<b>${esc(r.b)}</b> ${esc(r.loc)}`).join(' · '),
